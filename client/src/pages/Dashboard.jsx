@@ -114,7 +114,7 @@ export default function Dashboard() {
             Authorization: `Bearer ${token}`
           }
         });
-        if (Array.isArray(response.data) && response.data.length > 0) {
+        if (Array.isArray(response.data)) {
           setComplaints(response.data);
 
           // Update user from complaint citizen profile if available
@@ -136,74 +136,62 @@ export default function Dashboard() {
     fetchGrievances();
   }, [token]);
 
-  // Derived counts: if real backend complaints exist, calculate actual statistics;
-  // otherwise default to exact reference values (3, 1, 1, 1).
+  // Derived counts from real backend complaints (0 when user has none)
   const stats = useMemo(() => {
-    if (complaints.length > 0) {
-      const total = complaints.length;
-      const pending = complaints.filter(
-        (c) => c.status === "Pending" || c.status === "Seen"
-      ).length;
-      const progress = complaints.filter(
-        (c) => c.status === "In Progress"
-      ).length;
-      const resolved = complaints.filter(
-        (c) => c.status === "Resolved"
-      ).length;
-
-      return [
-        { label: "Total Grievances", value: total, trend: `▲ +${total} this month`, kind: "total", Icon: LuFileText },
-        { label: "Pending", value: pending, trend: "▲ +0 this month", kind: "pending", Icon: LuClock },
-        { label: "In Progress", value: progress, trend: "▲ +0 this month", kind: "progress", Icon: LuRefreshCw },
-        { label: "Resolved", value: resolved, trend: `▲ +${resolved} this month`, kind: "resolved", Icon: LuCheck },
-      ];
-    }
+    const total = complaints.length;
+    const pending = complaints.filter(
+      (c) => c.status === "Pending" || c.status === "Seen"
+    ).length;
+    const progress = complaints.filter(
+      (c) => c.status === "In Progress"
+    ).length;
+    const resolved = complaints.filter(
+      (c) => c.status === "Resolved"
+    ).length;
 
     return [
-      { label: "Total Grievances", value: 3, trend: "▲ +3 this month", kind: "total", Icon: LuFileText },
-      { label: "Pending", value: 1, trend: "▲ +0 this month", kind: "pending", Icon: LuClock },
-      { label: "In Progress", value: 1, trend: "▲ +0 this month", kind: "progress", Icon: LuRefreshCw },
-      { label: "Resolved", value: 1, trend: "▲ +1 this month", kind: "resolved", Icon: LuCheck },
+      { label: "Total Grievances", value: total, trend: `▲ +${total} this month`, kind: "total", Icon: LuFileText },
+      { label: "Pending", value: pending, trend: "▲ +0 this month", kind: "pending", Icon: LuClock },
+      { label: "In Progress", value: progress, trend: "▲ +0 this month", kind: "progress", Icon: LuRefreshCw },
+      { label: "Resolved", value: resolved, trend: `▲ +${resolved} this month`, kind: "resolved", Icon: LuCheck },
     ];
   }, [complaints]);
 
-  // Merge real grievances with default reference items
+  // Map real backend grievances (empty array if user has not submitted any)
   const grievancesList = useMemo(() => {
-    if (complaints.length > 0) {
-      return complaints.map((c) => {
-        const shortId = `SPGMS-${new Date(c.createdAt || Date.now()).getFullYear()}-${(c._id || "").slice(-4).toUpperCase()}`;
-        let type = "light";
-        let image = thumbStreetlight;
-        const cat = (c.complaintCategory || "").toLowerCase();
+    if (complaints.length === 0) return [];
 
-        if (cat.includes("water") || cat.includes("drainage") || cat.includes("sewage")) {
-          type = "water";
-          image = thumbWater;
-        } else if (cat.includes("road") || cat.includes("pothole")) {
-          type = "road";
-          image = thumbPothole;
-        }
+    return complaints.map((c) => {
+      const shortId = `SPGMS-${new Date(c.createdAt || Date.now()).getFullYear()}-${(c._id || "").slice(-4).toUpperCase()}`;
+      let type = "light";
+      let image = thumbStreetlight;
+      const cat = (c.complaintCategory || "").toLowerCase();
 
-        const dateStr = new Date(c.createdAt || Date.now()).toLocaleDateString("en-IN", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric"
-        });
+      if (cat.includes("water") || cat.includes("drainage") || cat.includes("sewage")) {
+        type = "water";
+        image = thumbWater;
+      } else if (cat.includes("road") || cat.includes("pothole")) {
+        type = "road";
+        image = thumbPothole;
+      }
 
-        return {
-          id: shortId,
-          rawId: c._id,
-          title: c.title || `${c.complaintCategory || "Civic Issue"} Report`,
-          date: dateStr,
-          status: c.status || "Pending",
-          type,
-          image: c.photoUrl || image,
-          fallbackImage: image,
-        };
+      const dateStr = new Date(c.createdAt || Date.now()).toLocaleDateString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
       });
-    }
 
-    return defaultGrievances;
+      return {
+        id: shortId,
+        rawId: c._id,
+        title: c.title || `${c.complaintCategory || "Civic Issue"} Report`,
+        date: dateStr,
+        status: c.status || "Pending",
+        type,
+        image: c.complaintImageUrl || c.photoUrl || image,
+        fallbackImage: image,
+      };
+    });
   }, [complaints]);
 
   // Search filter
@@ -398,7 +386,9 @@ export default function Dashboard() {
                   ))
                 ) : (
                   <div className="cd-empty-state">
-                    No grievances match "{searchTerm}".
+                    {searchTerm.trim()
+                      ? `No grievances match "${searchTerm}".`
+                      : "No grievances submitted yet. Click 'Lodge New Grievance' to report an issue."}
                   </div>
                 )}
               </div>

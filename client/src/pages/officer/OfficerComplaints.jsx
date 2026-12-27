@@ -57,12 +57,12 @@ export default function OfficerComplaints() {
             displayId: c._id ? (c._id.length > 6 ? c._id.substring(18).toUpperCase() : c._id) : `CMP00${index + 1}`,
             formattedDate: c.createdAt
               ? new Date(c.createdAt).toLocaleDateString("en-GB", {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit"
-                })
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit"
+              })
               : "26 Oct 2026 10:00 AM",
             citizen: c.citizen || {
               fullName: "Suresh Kumar",
@@ -259,7 +259,7 @@ export default function OfficerComplaints() {
         <button
           type="button"
           className="op-btn-primary"
-          onClick={() => {}}
+          onClick={() => { }}
         >
           <Search size={15} />
           <span>Search</span>

@@ -107,7 +107,7 @@ export default function MyComplaints() {
             Authorization: `Bearer ${token}`
           }
         });
-        if (Array.isArray(response.data) && response.data.length > 0) {
+        if (Array.isArray(response.data)) {
           setComplaints(response.data);
 
           // Update user from complaint citizen profile if available
@@ -194,7 +194,7 @@ export default function MyComplaints() {
       });
     }
 
-    return defaultGrievances;
+    return [];
   }, [complaints]);
 
   // Derived counts for summary cards and filter tabs
