@@ -50,10 +50,11 @@ export default function OfficerComplaints() {
         });
 
         if (Array.isArray(response.data) && response.data.length > 0) {
-          // Normalize complaints from backend
+          // Normalize complaints from backend while preserving real MongoDB _id for detail routing
           const formatted = response.data.map((c, index) => ({
             ...c,
-            _id: c._id ? (c._id.length > 6 ? c._id.substring(18).toUpperCase() : c._id) : `CMP00${index + 1}`,
+            _id: c._id || `CMP00${index + 1}`,
+            displayId: c._id ? (c._id.length > 6 ? c._id.substring(18).toUpperCase() : c._id) : `CMP00${index + 1}`,
             formattedDate: c.createdAt
               ? new Date(c.createdAt).toLocaleDateString("en-GB", {
                   day: "numeric",
@@ -86,7 +87,7 @@ export default function OfficerComplaints() {
       const citizenName = (c.citizen?.fullName || "").toLowerCase();
       const category = (c.complaintCategory || "").toLowerCase();
       const address = (c.address || "").toLowerCase();
-      const id = (c._id || "").toLowerCase();
+      const id = (c.displayId || c._id || "").toLowerCase();
 
       const matchesSearch =
         !term ||
@@ -303,7 +304,7 @@ export default function OfficerComplaints() {
                   <tr key={item._id || idx}>
                     <td style={{ color: "var(--op-muted)", fontWeight: 600 }}>{idx + 1}</td>
 
-                    <td className="op-id-cell">{item._id}</td>
+                    <td className="op-id-cell">{item.displayId || item._id}</td>
 
                     <td>
                       <div className="op-citizen-cell">
@@ -398,8 +399,8 @@ export default function OfficerComplaints() {
                               </button>
                               <button
                                 onClick={() => {
-                                  navigator.clipboard?.writeText(item._id);
-                                  alert(`Copied Complaint ID: ${item._id}`);
+                                  navigator.clipboard?.writeText(item.displayId || item._id);
+                                  alert(`Copied Complaint ID: ${item.displayId || item._id}`);
                                   setActiveMenuId(null);
                                 }}
                                 style={{

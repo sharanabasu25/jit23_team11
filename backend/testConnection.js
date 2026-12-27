@@ -66,6 +66,7 @@ async function runTests() {
       address: '8th Cross Rd, Malleshwaram, Bengaluru, Karnataka 560003',
       assignedOfficer: officerProfile._id
     });
+    
     console.log(`[PASS] Complaint compiled & created. ID: ${complaint._id}`);
     console.log(`Auto-mapped department for category '${complaint.complaintCategory}': '${complaint.department}'`);
     

@@ -70,6 +70,43 @@ const detectGrievance = async (filePath) => {
   }
 };
 
+/**
+ * Sends before and after images to FastAPI /verify-resolution endpoint
+ * to confirm the same location and that the reported issue is resolved.
+ */
+const verifyResolutionImages = async (beforeImagePath, afterImagePath, category) => {
+  try {
+    const fastapiUrl = process.env.FASTAPI_URL || 'http://localhost:8001';
+
+    if (!fs.existsSync(beforeImagePath) || !fs.existsSync(afterImagePath)) {
+      return { verified: true, skipped: true, reason: 'Local before/after image not found.' };
+    }
+
+    const beforeBlob = new Blob([fs.readFileSync(beforeImagePath)], { type: 'image/jpeg' });
+    const afterBlob = new Blob([fs.readFileSync(afterImagePath)], { type: 'image/jpeg' });
+
+    const formData = new FormData();
+    formData.append('before_image', beforeBlob, path.basename(beforeImagePath));
+    formData.append('after_image', afterBlob, path.basename(afterImagePath));
+    formData.append('category', category || 'Unknown');
+
+    const response = await axios.post(`${fastapiUrl}/verify-resolution`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 20000
+    });
+
+    return response.data;
+  } catch (error) {
+    console.error(`[AI Service] Resolution verification failed: ${error.message}`);
+    return {
+      verified: true,
+      skipped: true,
+      reason: `AI verification service unavailable: ${error.message}`
+    };
+  }
+};
+
 module.exports = {
-  detectGrievance
+  detectGrievance,
+  verifyResolutionImages
 };

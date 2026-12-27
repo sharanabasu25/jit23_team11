@@ -36,6 +36,12 @@ function ComplaintDetails() {
   const [feedbackComment, setFeedbackComment] = useState("");
   const [feedbackSubmitted, setFeedbackSubmitted] = useState(false);
 
+  // Citizen Reopen State
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reopenReason, setReopenReason] = useState("");
+  const [reopening, setReopening] = useState(false);
+  const [reopenMessage, setReopenMessage] = useState("");
+
   useEffect(() => {
     const fetchDetails = async () => {
       try {
@@ -75,6 +81,33 @@ function ComplaintDetails() {
   const handleFeedbackSubmit = (e) => {
     e.preventDefault();
     setFeedbackSubmitted(true);
+  };
+
+  const handleReopenSubmit = async (e) => {
+    e.preventDefault();
+    setReopening(true);
+    setReopenMessage("");
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.patch(
+        `http://localhost:5000/api/complaints/${id}/reopen`,
+        { reason: reopenReason },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      setComplaint((prev) => ({
+        ...prev,
+        status: res.data.status,
+        resolutionImage: res.data.resolutionImage,
+        officerRemarks: res.data.officerRemarks
+      }));
+      setReopenOpen(false);
+      setReopenReason("");
+      setReopenMessage("Complaint reopened and sent back to the department for review.");
+    } catch (err) {
+      setReopenMessage(err.response?.data?.message || "Failed to reopen complaint.");
+    } finally {
+      setReopening(false);
+    }
   };
 
   if (loading) {
@@ -601,6 +634,87 @@ function ComplaintDetails() {
             </div>
           </div>
         </div>
+
+        {reopenMessage && (
+          <div className="spgms-alert spgms-alert-success" style={{ marginBottom: "20px" }}>
+            <FiAlertCircle size={18} style={{ flexShrink: 0 }} />
+            <span>{reopenMessage}</span>
+          </div>
+        )}
+
+        {/* Citizen Reopen Option when Resolved */}
+        {complaint.status === "Resolved" && (
+          <div
+            className="spgms-card"
+            style={{
+              marginBottom: "24px",
+              borderLeft: "4px solid var(--error-red, #dc2626)"
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+              <div>
+                <h3 style={{ margin: "0 0 4px", fontSize: "17px", color: "var(--midnight-indigo)" }}>
+                  Not Fixed or Wrong Resolution Photo?
+                </h3>
+                <p style={{ margin: 0, fontSize: "13px", color: "var(--muted-grey)" }}>
+                  If the resolution photo does not match your reported issue or the repair is incomplete, you can reopen this grievance.
+                </p>
+              </div>
+              {!reopenOpen && (
+                <button
+                  type="button"
+                  onClick={() => setReopenOpen(true)}
+                  className="spgms-btn"
+                  style={{
+                    backgroundColor: "#FEE2E2",
+                    color: "#991B1B",
+                    border: "1px solid #FCA5A5",
+                    fontWeight: "600"
+                  }}
+                >
+                  Reopen Complaint
+                </button>
+              )}
+            </div>
+
+            {reopenOpen && (
+              <form onSubmit={handleReopenSubmit} style={{ marginTop: "16px" }}>
+                <div className="spgms-form-group">
+                  <label className="spgms-label" htmlFor="reopen-reason">
+                    Reason for Reopening
+                  </label>
+                  <textarea
+                    id="reopen-reason"
+                    rows="2"
+                    className="spgms-textarea"
+                    placeholder="e.g., The uploaded photo is from a different road / the pothole is still not filled..."
+                    value={reopenReason}
+                    onChange={(e) => setReopenReason(e.target.value)}
+                    required
+                  />
+                </div>
+                <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
+                  <button
+                    type="button"
+                    onClick={() => setReopenOpen(false)}
+                    className="spgms-btn"
+                    style={{ background: "#F3F4F6", color: "#374151" }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={reopening}
+                    className="spgms-btn"
+                    style={{ background: "#DC2626", color: "#FFFFFF" }}
+                  >
+                    {reopening ? "Reopening..." : "Confirm Reopen"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
 
         {/* Citizen Feedback & Rating Module */}
         <div

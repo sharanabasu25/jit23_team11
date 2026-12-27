@@ -1,5 +1,7 @@
 const fs = require('fs');
+const path = require('path');
 const { Complaint, Officer, User } = require('../models');
+const { verifyResolutionImages } = require('../services/aiService');
 
 /**
  * Helper to fetch officer profile associated with logged in user.
@@ -10,6 +12,29 @@ const getOfficerProfile = async (userId) => {
     throw new Error('Officer profile not found. Please create an officer profile for this user.');
   }
   return profile;
+};
+
+/**
+ * Verifies that an officer can act on a complaint.
+ * Auto-assigns unassigned complaints if they belong to the officer's department.
+ */
+const verifyOfficerAccess = async (user, complaint, actionLabel) => {
+  if (user.role !== 'Officer') return null;
+
+  const officer = await getOfficerProfile(user._id);
+  if (!complaint.assignedOfficer) {
+    if (complaint.department && complaint.department !== officer.department) {
+      return `Access Denied - This complaint belongs to ${complaint.department}.`;
+    }
+    complaint.assignedOfficer = officer._id;
+    return null;
+  }
+
+  if (complaint.assignedOfficer.toString() !== officer._id.toString()) {
+    return `Access Denied - You can only ${actionLabel} complaints assigned to you.`;
+  }
+
+  return null;
 };
 
 /**
@@ -92,12 +117,10 @@ const updateComplaintStatus = async (req, res, next) => {
     }
 
     // Verify assignment if user is an Officer
-    if (req.user.role === 'Officer') {
-      const officer = await getOfficerProfile(req.user._id);
-      if (!complaint.assignedOfficer || complaint.assignedOfficer.toString() !== officer._id.toString()) {
-        res.status(403);
-        return next(new Error('Access Denied - You can only update status of complaints assigned to you.'));
-      }
+    const accessError = await verifyOfficerAccess(req.user, complaint, 'update status of');
+    if (accessError) {
+      res.status(403);
+      return next(new Error(accessError));
     }
 
     complaint.status = status;
@@ -131,12 +154,10 @@ const addOfficerRemarks = async (req, res, next) => {
     }
 
     // Verify assignment if user is an Officer
-    if (req.user.role === 'Officer') {
-      const officer = await getOfficerProfile(req.user._id);
-      if (!complaint.assignedOfficer || complaint.assignedOfficer.toString() !== officer._id.toString()) {
-        res.status(403);
-        return next(new Error('Access Denied - You can only edit remarks of complaints assigned to you.'));
-      }
+    const accessError = await verifyOfficerAccess(req.user, complaint, 'edit remarks of');
+    if (accessError) {
+      res.status(403);
+      return next(new Error(accessError));
     }
 
     complaint.officerRemarks = remarks.trim();
@@ -171,12 +192,28 @@ const resolveComplaint = async (req, res, next) => {
     }
 
     // Verify assignment if user is an Officer
-    if (req.user.role === 'Officer') {
-      const officer = await getOfficerProfile(req.user._id);
-      if (!complaint.assignedOfficer || complaint.assignedOfficer.toString() !== officer._id.toString()) {
-        if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-        res.status(403);
-        return next(new Error('Access Denied - You can only resolve complaints assigned to you.'));
+    const accessError = await verifyOfficerAccess(req.user, complaint, 'resolve');
+    if (accessError) {
+      if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+      res.status(403);
+      return next(new Error(accessError));
+    }
+
+    // AI Before-vs-After verification when original complaint image is stored locally
+    if (complaint.complaintImageUrl && complaint.complaintImageUrl.includes('/uploads/')) {
+      const beforeFilename = complaint.complaintImageUrl.split('/uploads/').pop();
+      const beforeFilePath = path.join(__dirname, '..', 'uploads', beforeFilename);
+      if (fs.existsSync(beforeFilePath)) {
+        const verification = await verifyResolutionImages(
+          beforeFilePath,
+          req.file.path,
+          complaint.complaintCategory
+        );
+        if (verification && verification.verified === false) {
+          if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
+          res.status(400);
+          return next(new Error(`Resolution Photo Rejected: ${verification.reason}`));
+        }
       }
     }
 

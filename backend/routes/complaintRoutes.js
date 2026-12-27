@@ -3,7 +3,8 @@ const {
   createComplaint, 
   getComplaintById, 
   getCitizenHistory, 
-  getComplaints 
+  getComplaints,
+  reopenComplaint
 } = require('../controllers/complaintController');
 
 const { protect, authorize } = require('../middleware/authMiddleware');
@@ -29,5 +30,8 @@ router.get('/history', protect, authorize('Citizen'), getCitizenHistory);
 
 // Route to fetch details of a single complaint
 router.get('/:id', protect, getComplaintById);
+
+// Route for citizen to reopen a resolved complaint
+router.patch('/:id/reopen', protect, authorize('Citizen'), reopenComplaint);
 
 module.exports = router;

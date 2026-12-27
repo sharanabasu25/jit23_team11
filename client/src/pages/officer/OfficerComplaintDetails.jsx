@@ -164,6 +164,10 @@ export default function OfficerComplaintDetails() {
     );
   }
 
+  const displayId = complaint._id?.length > 6
+    ? complaint._id.substring(18).toUpperCase()
+    : complaint._id;
+
   return (
     <OfficerLayout>
       {/* Breadcrumb & Navigation */}
@@ -174,7 +178,7 @@ export default function OfficerComplaintDetails() {
             <span className="op-breadcrumb-separator">&gt;</span>
             <Link to="/officer/complaints">Complaints</Link>
             <span className="op-breadcrumb-separator">&gt;</span>
-            <span className="op-breadcrumb-current">{complaint._id}</span>
+            <span className="op-breadcrumb-current">{displayId}</span>
           </nav>
 
           <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
@@ -189,7 +193,7 @@ export default function OfficerComplaintDetails() {
             </button>
 
             <h1 className="op-page-title" style={{ fontSize: "26px" }}>
-              Complaint ID: {complaint._id}
+              Complaint ID: {displayId}
             </h1>
 
             <StatusBadge status={complaint.status} />

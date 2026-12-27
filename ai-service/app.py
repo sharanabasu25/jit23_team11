@@ -1,6 +1,6 @@
 import logging
 import uvicorn
-from fastapi import FastAPI, File, UploadFile
+from fastapi import FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -9,7 +9,7 @@ from utils.config import settings
 import os
 # Import services
 from services.upload_service import validate_and_save_image
-from services.detector import detect_image
+from services.detector import detect_image, verify_resolution
 
 # Configure logging
 logging.basicConfig(
@@ -57,6 +57,14 @@ class DetectResponse(BaseModel):
     department: str = Field(..., description="The agency to route the grievance to")
     model_version: str = Field(..., description="Semantic or major version of model used")
     message: str = Field(..., description="Status message of the upload and analysis confirmation")
+
+
+class VerifyResolutionResponse(BaseModel):
+    verified: bool
+    same_location: bool
+    issue_resolved: bool
+    confidence: float
+    reason: str
 
 
 # Root Endpoint (Health check)
@@ -134,6 +142,24 @@ async def detect(image: UploadFile = File(...)):
         "model_version": detection["model_version"],
         "message": message
     }
+
+
+@app.post(
+    "/verify-resolution",
+    response_model=VerifyResolutionResponse,
+    summary="Verify Before-vs-After Resolution Photo",
+    description="Compares the original complaint photo and the officer's resolution photo to ensure same location and issue fix."
+)
+async def verify_resolution_endpoint(
+    before_image: UploadFile = File(...),
+    after_image: UploadFile = File(...),
+    category: str = Form("Unknown")
+):
+    before_res = validate_and_save_image(before_image)
+    after_res = validate_and_save_image(after_image)
+    before_path = os.path.abspath(before_res["filepath"])
+    after_path = os.path.abspath(after_res["filepath"])
+    return verify_resolution(before_path, after_path, category)
 
 
 # Entrypoint to run the server directly using Uvicorn

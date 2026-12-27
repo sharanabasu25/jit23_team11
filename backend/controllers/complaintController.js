@@ -204,9 +204,50 @@ const getComplaints = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc    Reopen a resolved complaint (Citizen only)
+ * @route   PATCH /api/complaints/:id/reopen
+ * @access  Private (Citizen only)
+ */
+const reopenComplaint = async (req, res, next) => {
+  try {
+    const { reason } = req.body;
+    const complaint = await Complaint.findById(req.params.id);
+
+    if (!complaint) {
+      res.status(404);
+      return next(new Error('Complaint not found.'));
+    }
+
+    if (complaint.citizen.toString() !== req.user._id.toString()) {
+      res.status(403);
+      return next(new Error('Access Denied - You can only reopen your own complaints.'));
+    }
+
+    if (complaint.status !== 'Resolved') {
+      res.status(400);
+      return next(new Error('Only resolved complaints can be reopened.'));
+    }
+
+    const note = (reason && reason.trim()) || 'Citizen reported that the issue is not fixed or resolution photo does not match.';
+    complaint.status = 'Pending';
+    complaint.resolutionImage = '';
+    complaint.officerRemarks = complaint.officerRemarks
+      ? `${complaint.officerRemarks}\n[Citizen Reopened]: ${note}`
+      : `[Citizen Reopened]: ${note}`;
+
+    await complaint.save();
+    res.json(complaint);
+  } catch (error) {
+    console.error(`[Complaints] Reopen error: ${error.message}`);
+    return next(error);
+  }
+};
+
 module.exports = {
   createComplaint,
   getComplaintById,
   getCitizenHistory,
-  getComplaints
+  getComplaints,
+  reopenComplaint
 };
