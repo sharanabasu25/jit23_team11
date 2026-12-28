@@ -21,7 +21,7 @@ export default function NotificationDrawer({ isOpen, onClose }) {
           return;
         }
 
-        const res = await axios.get("http://localhost:5000/api/complaints/history", {
+        const res = await axios.get("/api/complaints/history", {
           headers: { Authorization: `Bearer ${token}` }
         });
 

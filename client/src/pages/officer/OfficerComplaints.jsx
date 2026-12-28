@@ -44,7 +44,7 @@ export default function OfficerComplaints() {
         const token = localStorage.getItem("token");
         if (!token) return;
 
-        const response = await axios.get("http://localhost:5000/api/complaints", {
+        const response = await axios.get("/api/complaints", {
           headers: { Authorization: `Bearer ${token}` },
           timeout: 2500
         });

@@ -102,7 +102,7 @@ export default function MyComplaints() {
 
     const fetchGrievances = async () => {
       try {
-        const response = await axios.get("http://localhost:5000/api/complaints/history", {
+        const response = await axios.get("/api/complaints/history", {
           headers: {
             Authorization: `Bearer ${token}`
           }

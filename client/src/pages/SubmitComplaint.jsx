@@ -85,7 +85,7 @@ function SubmitComplaint() {
       const aiFormData = new FormData();
       aiFormData.append("image", file);
 
-      const aiRes = await axios.post("http://localhost:8001/detect", aiFormData, {
+      const aiRes = await axios.post("/ai/detect", aiFormData, {
         headers: { "Content-Type": "multipart/form-data" }
       });
 
@@ -190,7 +190,7 @@ function SubmitComplaint() {
       formData.append("address", address || "Bengaluru, Karnataka");
       formData.append("priority", priority);
 
-      await axios.post("http://localhost:5000/api/complaints", formData, {
+      await axios.post("/api/complaints", formData, {
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "multipart/form-data"

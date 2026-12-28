@@ -40,7 +40,7 @@ export default function OfficerLogin() {
     try {
       // 1. Attempt official backend authentication
       try {
-        const response = await axios.post("http://localhost:5000/api/auth/login", {
+        const response = await axios.post("/api/auth/login", {
           email: email.trim().toLowerCase(),
           password
         }, { timeout: 3500 });

@@ -82,8 +82,8 @@ const createComplaint = async (req, res, next) => {
       else priority = 'Low';
     }
 
-    // 6. Construct complaint image static access URL
-    const complaintImageUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+    // 6. Construct complaint image static access URL (relative path works for both localhost & tunnel)
+    const complaintImageUrl = `/uploads/${req.file.filename}`;
 
     // 7. Save Complaint to MongoDB
     // Note: Schema pre-validate hook will automatically map the department based on category

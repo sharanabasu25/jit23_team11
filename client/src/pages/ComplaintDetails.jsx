@@ -52,7 +52,7 @@ function ComplaintDetails() {
           return;
         }
 
-        const response = await axios.get(`http://localhost:5000/api/complaints/${id}`, {
+        const response = await axios.get(`/api/complaints/${id}`, {
           headers: {
             Authorization: `Bearer ${token}`
           }
@@ -90,7 +90,7 @@ function ComplaintDetails() {
     try {
       const token = localStorage.getItem("token");
       const res = await axios.patch(
-        `http://localhost:5000/api/complaints/${id}/reopen`,
+        `/api/complaints/${id}/reopen`,
         { reason: reopenReason },
         { headers: { Authorization: `Bearer ${token}` } }
       );

@@ -42,7 +42,7 @@ export default function OfficerComplaintDetails() {
         // Try API first
         if (token) {
           try {
-            const res = await axios.get(`http://localhost:5000/api/complaints/${id}`, {
+            const res = await axios.get(`/api/complaints/${id}`, {
               headers: { Authorization: `Bearer ${token}` },
               timeout: 2500
             });
@@ -93,7 +93,7 @@ export default function OfficerComplaintDetails() {
           formData.append("remarks", remarks);
 
           const res = await axios.patch(
-            `http://localhost:5000/api/officers/complaints/${id}/resolve`,
+            `/api/officers/complaints/${id}/resolve`,
             formData,
             {
               headers: {
@@ -105,14 +105,14 @@ export default function OfficerComplaintDetails() {
           setComplaint(res.data);
         } else {
           await axios.patch(
-            `http://localhost:5000/api/officers/complaints/${id}/status`,
+            `/api/officers/complaints/${id}/status`,
             { status },
             { headers: { Authorization: `Bearer ${token}` } }
           );
 
           if (remarks) {
             await axios.patch(
-              `http://localhost:5000/api/officers/complaints/${id}/remarks`,
+              `/api/officers/complaints/${id}/remarks`,
               { remarks },
               { headers: { Authorization: `Bearer ${token}` } }
             );

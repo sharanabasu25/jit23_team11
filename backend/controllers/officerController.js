@@ -219,7 +219,7 @@ const resolveComplaint = async (req, res, next) => {
 
     // Update complaint state
     complaint.status = 'Resolved';
-    complaint.resolutionImage = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+    complaint.resolutionImage = `/uploads/${req.file.filename}`;
     if (remarks) {
       complaint.officerRemarks = remarks.trim();
     }
